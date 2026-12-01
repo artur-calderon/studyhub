@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import ButtonLink from '@/components/ButtonLink';
+import Card from '@/components/Card';
 
 const features = [
     {
@@ -19,36 +20,40 @@ export default function Home() {
     return (
         <div className="py-12 sm:py-20">
             <div className="mx-auto max-w-2xl text-center">
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+                <span className="rounded-full bg-primary/15 px-3 py-1 text-caption font-medium text-blue-300">
                     Made for students
                 </span>
-                <h1 className="mt-6 text-4xl font-semibold tracking-tight sm:text-6xl">
+                <h1 className="mt-6 text-headline font-semibold tracking-tight sm:text-display">
                     Your study notes,
                     <br />
-                    <span className="text-blue-600">all in one place.</span>
+                    <span className="text-blue-400">all in one place.</span>
                 </h1>
-                <p className="mt-6 text-slate-500">
+                <p className="mt-6 text-muted">
                     Study Hub helps you save, organize and find your notes from
                     any device.
                 </p>
                 <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                    <Link href="/register" className="btn-primary px-6 py-3">
+                    <ButtonLink href="/register" className="px-6 py-3">
                         Create free account
-                    </Link>
-                    <Link href="/login" className="btn-outline px-6 py-3">
+                    </ButtonLink>
+                    <ButtonLink
+                        href="/login"
+                        variant="outline"
+                        className="px-6 py-3"
+                    >
                         I already have an account
-                    </Link>
+                    </ButtonLink>
                 </div>
             </div>
 
             <div className="mt-20 grid gap-4 sm:grid-cols-3">
                 {features.map((feature) => (
-                    <div key={feature.title} className="card">
+                    <Card key={feature.title}>
                         <h3 className="font-medium">{feature.title}</h3>
-                        <p className="mt-2 text-sm text-slate-500">
+                        <p className="mt-2 text-body text-muted">
                             {feature.text}
                         </p>
-                    </div>
+                    </Card>
                 ))}
             </div>
         </div>

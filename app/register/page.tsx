@@ -3,14 +3,21 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Button from '@/components/Button';
+import Card from '@/components/Card';
+import ErrorMessage from '@/components/ErrorMessage';
+import Input from '@/components/Input';
+import PageHeader from '@/components/PageHeader';
+import { apiRequest, errorMessage, jsonBody } from '@/lib/api';
+import type { ApiMessage, RegisterInput } from '@/lib/types';
 
 export default function RegisterPage() {
     const router = useRouter();
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
+    const [name, setName] = useState<string>('');
+    const [email, setEmail] = useState<string>('');
+    const [password, setPassword] = useState<string>('');
+    const [error, setError] = useState<string>('');
+    const [loading, setLoading] = useState<boolean>(false);
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -21,91 +28,78 @@ export default function RegisterPage() {
             return;
         }
 
-        setLoading(true);
-
-        const res = await fetch('/api/register', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email, password }),
-        });
-
-        const data = await res.json();
-        setLoading(false);
-
-        if (!res.ok) {
-            setError(data.error);
+        if (password.length < 6) {
+            setError('Password must have at least 6 characters');
             return;
         }
 
-        router.push('/login');
+        setLoading(true);
+
+        try {
+            const body: RegisterInput = { name, email, password };
+            await apiRequest<ApiMessage>(
+                '/api/register',
+                jsonBody('POST', body),
+            );
+            router.push('/login');
+        } catch (err) {
+            setError(errorMessage(err));
+            setLoading(false);
+        }
     }
 
     return (
         <div className="mx-auto max-w-sm py-10">
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Create your account
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-                Start organizing your study notes today.
-            </p>
+            <PageHeader
+                title="Create your account"
+                description="Start organizing your study notes today."
+            />
 
-            <form onSubmit={handleSubmit} className="card mt-8 space-y-4">
-                {error && <div className="error-box">{error}</div>}
+            <form onSubmit={handleSubmit} noValidate>
+                <Card className="space-y-4">
+                    <ErrorMessage message={error} />
 
-                <div>
-                    <label className="label" htmlFor="name">
-                        Name
-                    </label>
-                    <input
+                    <Input
                         id="name"
+                        label="Name"
                         type="text"
                         placeholder="Your name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className="input"
                     />
-                </div>
-                <div>
-                    <label className="label" htmlFor="email">
-                        Email
-                    </label>
-                    <input
+                    <Input
                         id="email"
+                        label="Email"
                         type="email"
                         placeholder="you@email.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="input"
                     />
-                </div>
-                <div>
-                    <label className="label" htmlFor="password">
-                        Password
-                    </label>
-                    <input
+                    <Input
                         id="password"
+                        label="Password"
                         type="password"
                         placeholder="At least 6 characters"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="input"
                     />
-                </div>
 
-                <button
-                    type="submit"
-                    disabled={loading}
-                    className="btn-primary w-full py-2.5"
-                >
-                    {loading ? 'Loading...' : 'Create account'}
-                </button>
+                    <Button
+                        type="submit"
+                        loading={loading}
+                        loadingText="Creating account..."
+                        className="w-full py-2.5"
+                    >
+                        Create account
+                    </Button>
+                </Card>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-500">
+            <p className="mt-6 text-center text-body text-muted">
                 Already have an account?{' '}
                 <Link
                     href="/login"
-                    className="font-medium text-blue-600 hover:underline"
+                    className="font-medium text-blue-400 hover:underline"
                 >
                     Login
                 </Link>

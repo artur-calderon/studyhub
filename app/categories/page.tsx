@@ -1,83 +1,79 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Button from '@/components/Button';
+import Card from '@/components/Card';
 import CategoryCard from '@/components/CategoryCard';
+import EmptyState from '@/components/EmptyState';
+import ErrorMessage from '@/components/ErrorMessage';
+import Input from '@/components/Input';
+import PageHeader from '@/components/PageHeader';
+import { apiRequest, errorMessage, jsonBody } from '@/lib/api';
+import type { ApiMessage, Category, CategoryInput } from '@/lib/types';
 
-type Category = {
-    id: number;
-    name: string;
-    description: string;
-};
+function fetchCategories() {
+    return apiRequest<Category[]>('/api/categories');
+}
 
 export default function CategoriesPage() {
     const [categories, setCategories] = useState<Category[]>([]);
-    const [name, setName] = useState('');
-    const [description, setDescription] = useState('');
+    const [name, setName] = useState<string>('');
+    const [description, setDescription] = useState<string>('');
     const [editingId, setEditingId] = useState<number | null>(null);
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-
-    function loadCategories() {
-        fetch('/api/categories')
-            .then((res) => res.json())
-            .then((data) => {
-                if (data.error) {
-                    setError(data.error);
-                } else {
-                    setCategories(data);
-                }
-                setLoading(false);
-            });
-    }
+    const [deletingId, setDeletingId] = useState<number | null>(null);
+    const [error, setError] = useState<string>('');
+    const [loading, setLoading] = useState<boolean>(true);
+    const [saving, setSaving] = useState<boolean>(false);
 
     useEffect(() => {
-        loadCategories();
+        fetchCategories()
+            .then(setCategories)
+            .catch((err) => setError(errorMessage(err)))
+            .finally(() => setLoading(false));
     }, []);
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         setError('');
 
-        if (!name) {
+        if (!name.trim()) {
             setError('Category name is required');
             return;
         }
 
         setSaving(true);
 
-        const url = editingId
-            ? `/api/categories/${editingId}`
-            : '/api/categories';
-        const method = editingId ? 'PUT' : 'POST';
+        const body: CategoryInput = { name, description };
 
-        const res = await fetch(url, {
-            method,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, description }),
-        });
-
-        const data = await res.json();
-        setSaving(false);
-
-        if (!res.ok) {
-            setError(data.error);
-            return;
+        try {
+            if (editingId) {
+                await apiRequest<Category>(
+                    `/api/categories/${editingId}`,
+                    jsonBody('PUT', body),
+                );
+            } else {
+                await apiRequest<Category>(
+                    '/api/categories',
+                    jsonBody('POST', body),
+                );
+            }
+            resetForm();
+            setCategories(await fetchCategories());
+        } catch (err) {
+            setError(errorMessage(err));
+        } finally {
+            setSaving(false);
         }
-
-        setName('');
-        setDescription('');
-        setEditingId(null);
-        loadCategories();
     }
 
     function startEdit(category: Category) {
+        setError('');
         setEditingId(category.id);
         setName(category.name);
         setDescription(category.description);
     }
 
-    function cancelEdit() {
+    function resetForm() {
         setEditingId(null);
         setName('');
         setDescription('');
@@ -88,106 +84,95 @@ export default function CategoriesPage() {
             return;
         }
 
-        const res = await fetch(`/api/categories/${id}`, {
-            method: 'DELETE',
-        });
+        setError('');
+        setDeletingId(id);
 
-        if (!res.ok) {
-            alert('Could not delete category');
-            return;
+        try {
+            await apiRequest<ApiMessage>(`/api/categories/${id}`, {
+                method: 'DELETE',
+            });
+            setCategories((current) => current.filter((cat) => cat.id !== id));
+            if (editingId === id) {
+                resetForm();
+            }
+        } catch (err) {
+            setError(errorMessage(err));
+        } finally {
+            setDeletingId(null);
         }
-
-        setCategories(categories.filter((cat) => cat.id !== id));
     }
 
     return (
         <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Categories
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-                Organize your notes by subject.
-            </p>
+            <PageHeader
+                title="Categories"
+                description="Organize your notes by subject."
+            />
 
-            <div className="mt-8 grid items-start gap-8 lg:grid-cols-[320px_1fr]">
-                <form onSubmit={handleSubmit} className="card space-y-4">
-                    <h2 className="font-medium">
-                        {editingId ? 'Edit category' : 'New category'}
-                    </h2>
-                    <div>
-                        <label className="label" htmlFor="name">
-                            Name
-                        </label>
-                        <input
+            <div className="grid items-start gap-8 lg:grid-cols-[320px_1fr]">
+                <form onSubmit={handleSubmit} noValidate>
+                    <Card className="space-y-4">
+                        <h2 className="text-heading font-medium">
+                            {editingId ? 'Edit category' : 'New category'}
+                        </h2>
+                        <Input
                             id="name"
+                            label="Name"
                             type="text"
                             placeholder="e.g. Math"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            className="input"
                         />
-                    </div>
-                    <div>
-                        <label className="label" htmlFor="description">
-                            Description
-                        </label>
-                        <input
+                        <Input
                             id="description"
+                            label="Description"
                             type="text"
                             placeholder="Optional"
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            className="input"
                         />
-                    </div>
 
-                    {error && <div className="error-box">{error}</div>}
+                        <ErrorMessage message={error} />
 
-                    <div className="flex gap-2">
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="btn-primary flex-1"
-                        >
-                            {saving
-                                ? 'Saving...'
-                                : editingId
-                                  ? 'Save Category'
-                                  : 'Add Category'}
-                        </button>
-                        {editingId && (
-                            <button
-                                type="button"
-                                onClick={cancelEdit}
-                                className="btn-outline"
+                        <div className="flex gap-2">
+                            <Button
+                                type="submit"
+                                loading={saving}
+                                loadingText="Saving..."
+                                className="flex-1"
                             >
-                                Cancel
-                            </button>
-                        )}
-                    </div>
+                                {editingId ? 'Save Category' : 'Add Category'}
+                            </Button>
+                            {editingId && (
+                                <Button variant="outline" onClick={resetForm}>
+                                    Cancel
+                                </Button>
+                            )}
+                        </div>
+                    </Card>
                 </form>
 
                 <div>
                     {loading && (
-                        <p className="text-sm text-slate-400">Loading...</p>
+                        <p className="text-body text-subtle">
+                            Loading categories...
+                        </p>
                     )}
                     {!loading && categories.length === 0 && (
-                        <div className="rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center">
-                            <p className="font-medium">No categories yet</p>
-                            <p className="mt-1 text-sm text-slate-500">
-                                Add your first category using the form.
-                            </p>
-                        </div>
+                        <EmptyState
+                            title="No categories yet"
+                            text="Add your first category using the form."
+                        />
                     )}
 
                     <div className="grid gap-4 sm:grid-cols-2">
                         {categories.map((category) => (
                             <CategoryCard
                                 key={category.id}
-                                name={category.name}
-                                description={category.description}
-                                onEdit={() => startEdit(category)}
-                                onDelete={() => deleteCategory(category.id)}
+                                category={category}
+                                deleting={deletingId === category.id}
+                                onEdit={startEdit}
+                                onDelete={deleteCategory}
                             />
                         ))}
                     </div>
