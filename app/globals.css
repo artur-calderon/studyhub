@@ -1,47 +1,83 @@
 @import 'tailwindcss';
 
+/*
+ * Study Hub design system
+ * Colors: black background, white text, blue = primary action,
+ * yellow = edit action, red = destructive action.
+ */
 @theme {
     --font-sans: var(--font-inter);
+
+    --color-background: #000000;
+    --color-surface: #0d0d0d;
+    --color-surface-hover: #1a1a1a;
+    --color-border: #2a2a2a;
+    --color-foreground: #ffffff;
+    --color-muted: #a3a3a3;
+    --color-subtle: #737373;
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    --color-edit: #facc15;
+    --color-danger: #dc2626;
+    --color-danger-hover: #b91c1c;
+
+    /* Type scale */
+    --text-display: 3.75rem;
+    --text-display--line-height: 1.05;
+    --text-headline: 2.25rem;
+    --text-headline--line-height: 2.5rem;
+    --text-title: 1.5rem;
+    --text-title--line-height: 2rem;
+    --text-heading: 1.125rem;
+    --text-heading--line-height: 1.75rem;
+    --text-body: 0.875rem;
+    --text-body--line-height: 1.25rem;
+    --text-caption: 0.75rem;
+    --text-caption--line-height: 1rem;
+}
+
+html {
+    color-scheme: dark;
 }
 
 body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-background text-foreground antialiased;
 }
 
 @utility btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-body font-medium text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer;
 }
 
 @layer components {
     .btn-primary {
-        @apply btn bg-blue-600 text-white shadow-sm hover:bg-blue-700;
+        @apply btn bg-primary hover:bg-primary-hover;
     }
 
     .btn-outline {
-        @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-100;
+        @apply btn border border-border bg-transparent hover:bg-surface-hover;
     }
 
     .btn-edit {
-        @apply btn bg-yellow-100 text-yellow-800 hover:bg-yellow-200 px-3 py-1.5;
+        @apply btn border border-edit bg-transparent hover:bg-edit/15 px-3 py-1.5;
     }
 
     .btn-danger {
-        @apply btn bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1.5;
+        @apply btn bg-danger hover:bg-danger-hover px-3 py-1.5;
     }
 
     .input {
-        @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20;
+        @apply w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-body text-foreground placeholder:text-subtle outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30;
     }
 
     .label {
-        @apply mb-1.5 block text-sm font-medium text-slate-700;
+        @apply mb-1.5 block text-body font-medium text-foreground;
     }
 
     .card {
-        @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+        @apply rounded-xl border border-border bg-surface p-5;
     }
 
     .error-box {
-        @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700;
+        @apply rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-body text-red-300;
     }
 }

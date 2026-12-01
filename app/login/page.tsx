@@ -4,13 +4,18 @@ import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Button from '@/components/Button';
+import Card from '@/components/Card';
+import ErrorMessage from '@/components/ErrorMessage';
+import Input from '@/components/Input';
+import PageHeader from '@/components/PageHeader';
 
 export default function LoginPage() {
     const router = useRouter();
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
+    const [email, setEmail] = useState<string>('');
+    const [password, setPassword] = useState<string>('');
+    const [error, setError] = useState<string>('');
+    const [loading, setLoading] = useState<boolean>(false);
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -23,75 +28,70 @@ export default function LoginPage() {
 
         setLoading(true);
 
-        const result = await signIn('credentials', {
-            email,
-            password,
-            redirect: false,
-        });
+        try {
+            const result = await signIn('credentials', {
+                email,
+                password,
+                redirect: false,
+            });
 
-        setLoading(false);
+            if (result?.error) {
+                setError('Sign in failed. Check your email and password.');
+                setLoading(false);
+                return;
+            }
 
-        if (result?.error) {
-            setError('Sign in failed. Check your email and password.');
-            return;
+            router.push('/dashboard');
+        } catch {
+            setError('Network error. Check your connection and try again.');
+            setLoading(false);
         }
-
-        router.push('/dashboard');
     }
 
     return (
         <div className="mx-auto max-w-sm py-10">
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Welcome back
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-                Login to continue to your notes.
-            </p>
+            <PageHeader
+                title="Welcome back"
+                description="Login to continue to your notes."
+            />
 
-            <form onSubmit={handleSubmit} className="card mt-8 space-y-4">
-                {error && <div className="error-box">{error}</div>}
+            <form onSubmit={handleSubmit} noValidate>
+                <Card className="space-y-4">
+                    <ErrorMessage message={error} />
 
-                <div>
-                    <label className="label" htmlFor="email">
-                        Email
-                    </label>
-                    <input
+                    <Input
                         id="email"
+                        label="Email"
                         type="email"
                         placeholder="you@email.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="input"
                     />
-                </div>
-                <div>
-                    <label className="label" htmlFor="password">
-                        Password
-                    </label>
-                    <input
+                    <Input
                         id="password"
+                        label="Password"
                         type="password"
                         placeholder="••••••••"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="input"
                     />
-                </div>
 
-                <button
-                    type="submit"
-                    disabled={loading}
-                    className="btn-primary w-full py-2.5"
-                >
-                    {loading ? 'Loading...' : 'Login'}
-                </button>
+                    <Button
+                        type="submit"
+                        loading={loading}
+                        loadingText="Logging in..."
+                        className="w-full py-2.5"
+                    >
+                        Login
+                    </Button>
+                </Card>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-500">
+            <p className="mt-6 text-center text-body text-muted">
                 Don&apos;t have an account?{' '}
                 <Link
                     href="/register"
-                    className="font-medium text-blue-600 hover:underline"
+                    className="font-medium text-blue-400 hover:underline"
                 >
                     Register
                 </Link>

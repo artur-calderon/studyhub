@@ -1,8 +1,11 @@
 import bcrypt from 'bcryptjs';
 import pool from '@/lib/db';
+import type { RegisterInput } from '@/lib/types';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: Request) {
-    const { name, email, password } = await request.json();
+    const { name, email, password }: RegisterInput = await request.json();
 
     if (!name || !email || !password) {
         return Response.json(
@@ -11,7 +14,7 @@ export async function POST(request: Request) {
         );
     }
 
-    if (!email.includes('@')) {
+    if (!EMAIL_PATTERN.test(email)) {
         return Response.json({ error: 'Invalid email' }, { status: 400 });
     }
 

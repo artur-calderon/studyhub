@@ -1,5 +1,6 @@
 import { auth } from '@/auth';
 import pool from '@/lib/db';
+import type { CategoryInput } from '@/lib/types';
 
 export async function GET() {
     const session = await auth();
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
         return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { name, description } = await request.json();
+    const { name, description }: CategoryInput = await request.json();
 
     if (!name) {
         return Response.json({ error: 'Name is required' }, { status: 400 });
