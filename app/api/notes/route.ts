@@ -1,5 +1,7 @@
 import { auth } from '@/auth';
 import pool from '@/lib/db';
+import { getNotes } from '@/lib/notes';
+import type { NoteInput } from '@/lib/types';
 
 export async function GET() {
     const session = await auth();
@@ -8,17 +10,8 @@ export async function GET() {
     }
 
     try {
-        const result = await pool.query(
-            `SELECT notes.id, notes.note_number AS "noteNumber", notes.title,
-                notes.content, notes.category_id AS "categoryId",
-                categories.name AS "categoryName"
-            FROM notes
-            LEFT JOIN categories ON categories.id = notes.category_id
-            WHERE notes.user_id = $1
-            ORDER BY notes.note_number`,
-            [session.user.id],
-        );
-        return Response.json(result.rows);
+        const notes = await getNotes(session.user.id);
+        return Response.json(notes);
     } catch {
         return Response.json(
             { error: 'Could not load notes' },
@@ -33,7 +26,8 @@ export async function POST(request: Request) {
         return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { noteNumber, title, content, categoryId } = await request.json();
+    const { noteNumber, title, content, categoryId }: NoteInput =
+        await request.json();
 
     if (!noteNumber || !title || !content || !categoryId) {
         return Response.json(

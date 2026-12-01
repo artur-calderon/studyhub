@@ -1,5 +1,7 @@
 import { auth } from '@/auth';
 import pool from '@/lib/db';
+import { getNote } from '@/lib/notes';
+import type { NoteInput } from '@/lib/types';
 
 export async function GET(
     request: Request,
@@ -13,17 +15,11 @@ export async function GET(
     const { id } = await params;
 
     try {
-        const result = await pool.query(
-            `SELECT id, note_number AS "noteNumber", title, content,
-                category_id AS "categoryId"
-            FROM notes
-            WHERE id = $1 AND user_id = $2`,
-            [id, session.user.id],
-        );
-        if (result.rows.length === 0) {
+        const note = await getNote(id, session.user.id);
+        if (!note) {
             return Response.json({ error: 'Note not found' }, { status: 404 });
         }
-        return Response.json(result.rows[0]);
+        return Response.json(note);
     } catch {
         return Response.json({ error: 'Could not load note' }, { status: 500 });
     }
@@ -39,7 +35,8 @@ export async function PUT(
     }
 
     const { id } = await params;
-    const { noteNumber, title, content, categoryId } = await request.json();
+    const { noteNumber, title, content, categoryId }: NoteInput =
+        await request.json();
 
     if (!noteNumber || !title || !content || !categoryId) {
         return Response.json(
