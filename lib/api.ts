@@ -2,10 +2,7 @@ import type { ApiError } from './types';
 
 // Calls one of our API routes and returns the typed JSON response.
 // Throws an Error with a friendly message when the request fails.
-export async function apiRequest<T>(
-    url: string,
-    options?: RequestInit,
-): Promise<T> {
+export async function apiRequest<T>( url: string,options?: RequestInit,): Promise<T> {
     let res: Response;
 
     try {
